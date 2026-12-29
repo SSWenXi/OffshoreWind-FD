@@ -1,0 +1,70 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Floating wind turbines | Spectral comparisons</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:3% 4%;max-width:1200px;font:15px/1.55 Arial,sans-serif;color:#192f43}h1{font:normal 34px Georgia;margin:0 0 15px}nav,section{display:flex;gap:14px;flex-wrap:wrap;align-items:center}label{font-size:13px;color:#476172}select{display:block;margin-top:4px;padding:8px;color:#162f45;font:15px Arial;border:1px solid #a9baca;background:white;border-radius:4px}#status{padding:9px 14px;background:#eef4f7;margin:16px 0}#status.bad{background:#fff0e9;color:#922c0c}a{color:#145785;text-underline-offset:3px}canvas{display:block;width:100%;height:380px;cursor:crosshair}output{display:block;min-height:32px;font-variant-numeric:tabular-nums;color:#435769}section{border-top:1px solid #d5dfe6;padding:14px 0}p{color:#476172}#legend{font:16px 'Times New Roman',serif}#legend span{margin-right:18px}small{letter-spacing:1.4px;color:#226181}
+</style>
+<small>WIND TURBINE DYNAMICS &nbsp; / &nbsp; VALIDATION DATA</small>
+<h1>Frequency and time domain spectra</h1>
+<nav>
+<label>Configuration<select id="model"><option>5 MW</option><option>15 MW</option><option selected>22 MW</option><option>22 MW fixed</option></select></label>
+<label>Wind speed<select id="speed"></select></label>
+<label>Response<select id="channel"></select></label>
+<label>Frequency band<select id="band"></select></label>
+<label>PSD scale<select id="scale"><option>Logarithmic</option><option>Linear</option></select></label>
+<label>TD curves<select id="detail"><option>Mean and range</option><option>Show six seeds</option></select></label>
+</nav><div id="status"></div>
+<div id="legend"><span style="color:#114d7a">┄┄ FD</span><span style="color:#af4620">━━ TD mean</span><span style="color:#48667c">▨ TD range (six seeds)</span><b id="unit"></b></div>
+<canvas id="plot" aria-label="Power spectral density versus frequency"></canvas>
+<output id="readout">Move over the plot to inspect a frequency bin.</output>
+<section><a id="png">Case overview (PNG)</a><a id="csv" download>All channels (CSV)</a><a id="rms">Band RMS errors</a><a href="damping.csv">Modal damping</a><a href="supplement/appendix-A.png">Appendix A</a><a href="README.md">Data guide</a></section>
+<p>Shading shows the pointwise minimum and maximum of six time-domain spectra. It is not a confidence interval. Harmonic views are centered on the FD rotor speed. For exact integration bounds and exclusions, use the RMS tables.</p>
+<script src="viewer/cases.js"></script><script>
+const el=id=>document.getElementById(id),sel=id=>el(id).value,plot=el('plot'),ctx=plot.getContext('2d');
+let meta,A,names,units,choices,ranges;
+function options(id,values,def){let o=el(id),v=o.value;o.replaceChildren(...values.map(x=>new Option(x,x)));o.value=values.includes(v)?v:def||values[0]}
+function configure(){
+ choices=cases.filter(x=>sel('model')===(x.study=='Fixed'?'22 MW fixed':x.turbine));
+ options('speed',choices.map(x=>x.wind_m_s+' m/s'),'12 m/s');loadCase()
+}
+function loadCase(){
+ meta=choices[el('speed').selectedIndex];A=null;ctx.clearRect(0,0,plot.width,plot.height)
+ let s=document.createElement('script');s.src='viewer/'+meta.case_id+'.js';s.onload=()=>s.remove();document.body.append(s)
+}
+function show([id,c,u],a){
+ if(meta.case_id!=id)return;names=c;units=u;A=a;
+ const fixed=c.length==1,p=meta.FD_rpm/60;
+ ranges=fixed?{'Full':[0,.85],'Low':[0,.05],'3P':[3*p-.055,3*p+.055],'6P':[6*p-.05,6*p+.05]}:
+ {'Full':[0,.75],'Low':[0,.05],'Wave':[.05,.2],'1P':[p-.025,p+.025],'3P':[3*p-.04,3*p+.04]};
+ options('channel',c);options('band',Object.keys(ranges));
+ let st=el('status');st.className=meta.instability?'bad':'';
+ st.textContent=(fixed?'Fixed support':'Floating support · Aligned wind and waves ·   Hs '+meta.Hs_m+' m   ·   Tp '+meta.Tp_s+' s')+'   ·   TI '+meta.TI_pct+'%   ·   '+meta.FD_rpm.toFixed(3)+' rpm'+(meta.instability?'   ·   Excluded from statistics. Diagnostic only. '+meta.status+' — frequency (damping ratio) '+meta.instability:'');
+ el('png').href='plots/'+id+'.png';el('csv').href='data/'+id+'.csv';el('rms').href=fixed?'thrust_rms.csv':'floating_rms.csv';draw()
+}
+function draw(){
+ if(!A)return;
+ let k=el('channel').selectedIndex,a=A[k],log=sel('scale')=='Logarithmic',range=ranges[sel('band')];
+ let lo=Math.max(0,Math.ceil(range[0]*600-1e-8)),hi=Math.min(a[0].length-1,Math.floor(range[1]*600+1e-8));
+ let w=plot.clientWidth,h=plot.clientHeight,d=devicePixelRatio||1;plot.width=w*d;plot.height=h*d;ctx.scale(d,d);
+ const l=80,r=w-26,b=h-54,t=22;
+ const bins=Array.from({length:hi-lo+1},(_,i)=>i+lo),mean=[],min=[],max=[];
+ for(let i of bins){let v=a.slice(1).map(s=>s[i]);mean[i]=v.reduce((p,q)=>p+q)/6;min[i]=Math.min(...v);max[i]=Math.max(...v)}
+ let vals=a.flatMap(v=>v.slice(lo,hi+1)).filter(v=>v>0),top=Math.max(...vals),bottom=Math.min(...vals);
+ let L=log?Math.floor(Math.log10(bottom)):0,H=log?Math.ceil(Math.log10(top)):top*1.05;
+ let x=i=>l+(r-l)*(i-lo)/(hi-lo),y=v=>b-(b-t)*((log?Math.log10(Math.max(v,bottom)):v)-L)/(H-L);
+ ctx.font='15px Times New Roman';ctx.fillStyle='#19374c';ctx.lineWidth=1;
+ function line(x,y,X,Y){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.stroke()}
+ ctx.strokeStyle='#e0e7ed';ctx.textAlign='right';
+ let step=log?Math.max(1,Math.ceil((H-L)/7)):(H-L)/5;
+ for(let j=L;j<=H+step*.001;j+=step){let pos=b-(b-t)*(j-L)/(H-L);line(l,pos,r,pos);ctx.fillText(log?'1e'+j:j.toExponential(1),l-9,pos+5)}
+ ctx.textAlign='center';let n=w<560?3:6;
+ for(let j=0;j<=n;j++){let i=lo+j*(hi-lo)/n;line(x(i),b,x(i),t);ctx.fillText((i/600).toFixed(3),x(i),b+21)}
+ ctx.fillText('Frequency (Hz)',(l+r)/2,h-6);ctx.strokeStyle='#384d5d';ctx.strokeRect(l,t,r-l,b-t);
+ ctx.beginPath();for(let i of bins)ctx.lineTo(x(i),y(max[i]));for(let i=hi;i>=lo;i--)ctx.lineTo(x(i),y(min[i]));ctx.fillStyle='#d7e2eb';ctx.fill()
+ function trace(s,color,width,dash=[]){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.beginPath();let fresh=true;for(let i of bins){if(log&&s[i]<=0){fresh=true;continue}if(fresh)ctx.moveTo(x(i),y(s[i]));else ctx.lineTo(x(i),y(s[i]));fresh=false}ctx.stroke()}
+ if(el('detail').selectedIndex)a.slice(1).forEach((s,i)=>trace(s,['#416f89','#248278','#975278','#716696','#946f42','#566659'][i],.9))
+ trace(mean,'#af4620',1.9);trace(a[0],'#114d7a',2,[6,3]);
+ el('unit').textContent=names[k]+' PSD   ('+units[k]+')²/Hz';el('readout').textContent='Move over the plot to inspect a frequency bin.';
+ plot.onmousemove=e=>{let i=Math.max(lo,Math.min(hi,Math.round(lo+(e.offsetX-l)*(hi-lo)/(r-l))));el('readout').textContent=(i/600).toFixed(5)+' Hz   ·   FD '+a[0][i].toExponential(4)+'   ·   TD mean '+mean[i].toExponential(4)+'   ·   TD range '+min[i].toExponential(3)+' – '+max[i].toExponential(3)}
+}
+el('model').onchange=configure;el('speed').onchange=loadCase;for(let key of ['channel','scale','band','detail'])el(key).onchange=draw;window.onresize=draw;configure()
+</script></html>
