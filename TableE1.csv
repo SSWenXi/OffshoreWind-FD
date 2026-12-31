@@ -1,0 +1,9 @@
+Model,Time domain,Frequency domain
+Wind,Three-component turbulent wind fields with a power-law shear exponent of 0.2.,Longitudinal Kaimal spectrum with IEC coherence. Rotating blade samples and fixed tower samples shared the same wind field.
+Rotor aerodynamics,"Blade element momentum theory with Øye dynamic inflow, HGM dynamic stall and tower shadow.","The linearized rotor retained the inflow and stall states. Shear, tower shadow and gravity supplied periodic excitation."
+Control,"ROSCO torque and pitch control with turbine-specific filters, limits and switching. Electrical power was recorded at the generator.","Local control gains, active reference filters and turbine-specific pitch actuators. Power depends on shaft speed and torque (Appendix F)."
+Waves,"Unidirectional JONSWAP waves along +x, from 0.314 to 3.14 rad/s at 0.01 rad/s intervals.",The same 0° heading and wave spectrum. Independent wind and wave contributions were added at the response spectrum level.
+Potential flow,"First-order excitation, hydrostatic restoring and a 60 s radiation memory kernel.",First-order excitation and hydrostatic restoring with frequency-dependent added mass and radiation damping.
+Drag and moorings,Morison loading and dynamic lumped-mass lines with quadratic drag based on the local relative velocity.,Fairlead stiffness from ±2 m quasi-static offsets. Equivalent drag from the covariance of relative velocities induced by wind and waves.
+Solution,"Weakly coupled Newmark integration at 0.01 s. Six runs of 4200 s per condition, with the first 600 s discarded.",The frequency grid was refined near resonances. The relative convergence tolerance for drag iteration was 0.01 and the relaxation factor was 0.35.
+Spectra,"Eleven 600 s Hann windows per run, with 50% overlap and the segment mean removed.",The expected windowed spectra were evaluated at intervals of 1/600 Hz and compared over 0–0.75 Hz.

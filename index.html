@@ -2,7 +2,7 @@
 <title>Floating wind turbines | Spectral comparisons</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;padding:3% 4%;max-width:1200px;font:15px/1.55 Arial,sans-serif;color:#192f43}h1{font:normal 34px Georgia;margin:0 0 15px}nav,section{display:flex;gap:14px;flex-wrap:wrap;align-items:center}label{font-size:13px;color:#476172}select{display:block;margin-top:4px;padding:8px;color:#162f45;font:15px Arial;border:1px solid #a9baca;background:white;border-radius:4px}#status{padding:9px 14px;background:#eef4f7;margin:16px 0}#status.bad{background:#fff0e9;color:#922c0c}a{color:#145785;text-underline-offset:3px}canvas{display:block;width:100%;height:380px;cursor:crosshair}output{display:block;min-height:32px;font-variant-numeric:tabular-nums;color:#435769}section{border-top:1px solid #d5dfe6;padding:14px 0}p{color:#476172}#legend{font:16px 'Times New Roman',serif}#legend span{margin-right:18px}small{letter-spacing:1.4px;color:#226181}
-</style>
+details{margin:16px 0;border:1px solid #bdcdd6;padding:10px 14px}summary{cursor:pointer;font-weight:600;color:#114d7a}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{padding:4px 8px;border-bottom:1px solid #d8e2e9;text-align:right}th:first-child{text-align:left}tr:first-child,tr:last-child{background:#eef4f7}#timing{font-variant-numeric:tabular-nums;margin:6px 0 12px}</style>
 <small>WIND TURBINE DYNAMICS &nbsp; / &nbsp; VALIDATION DATA</small>
 <h1>Frequency and time domain spectra</h1>
 <nav>
@@ -13,12 +13,17 @@
 <label>PSD scale<select id="scale"><option>Logarithmic</option><option>Linear</option></select></label>
 <label>TD curves<select id="detail"><option>Mean and range</option><option>Show six seeds</option></select></label>
 </nav><div id="status"></div>
-<div id="legend"><span style="color:#114d7a">┄┄ FD</span><span style="color:#af4620">━━ TD mean</span><span style="color:#48667c">▨ TD range (six seeds)</span><b id="unit"></b></div>
+<div id="timing"></div><div id="legend"><span style="color:#114d7a">┄┄ FD</span><span style="color:#af4620">━━ TD mean</span><span style="color:#48667c">▨ TD range (six seeds)</span><b id="unit"></b></div>
 <canvas id="plot" aria-label="Power spectral density versus frequency"></canvas>
 <output id="readout">Move over the plot to inspect a frequency bin.</output>
-<section><a id="png">Case overview (PNG)</a><a id="csv" download>All channels (CSV)</a><a id="rms">Band RMS errors</a><a href="damping.csv">Modal damping</a><a href="supplement/appendix-A.png">Appendix A</a><a href="README.md">Data guide</a></section>
+<section><a id="png">Case overview (PNG)</a><a id="csv" download>All channels (CSV)</a><a id="rms">Band RMS errors</a><a href="damping.csv">Modal damping</a><a href="Table5.csv">Computation time</a><a href="Table8.csv">RMS summary</a><a href="README.md">Data guide</a></section>
 <p>Shading shows the pointwise minimum and maximum of six time-domain spectra. It is not a confidence interval. Harmonic views are centered on the FD rotor speed. For exact integration bounds and exclusions, use the RMS tables.</p>
-<script src="viewer/cases.js"></script><script>
+<details><summary>Floating cases · 51.23 s FD vs 1,802.89 s per TD seed · 29 stable cases</summary>
+<p>Six TD realizations required 211.1 times the FD compute time. Times are summed job durations, not parallel wall time. Parentheses indicate the number of operating points.</p><div style="overflow-x:auto"><table><tr><th>Mean time per case (s)</th><th>5 MW (9)</th><th>15 MW (10)</th><th>22 MW (10)</th><th>All (29)</th></tr><tr><th>TD, one seed</th><td>1595.56</td><td>1593.68</td><td>2198.69</td><td>1802.89</td></tr><tr><th>TD, six seeds</th><td>9573.39</td><td>9562.07</td><td>13192.14</td><td>10817.33</td></tr><tr><th>FD, static equilibrium</th><td>1.18</td><td>1.05</td><td>1.35</td><td>1.19</td></tr><tr><th>FD, linearization</th><td>2.08</td><td>2.18</td><td>4.70</td><td>3.02</td></tr><tr><th>FD, condensation</th><td>14.86</td><td>20.72</td><td>31.71</td><td>22.69</td></tr><tr><th>FD, coupled solution</th><td>9.92</td><td>12.46</td><td>18.12</td><td>13.62</td></tr><tr><th>FD, stability and damping</th><td>5.44</td><td>5.93</td><td>13.70</td><td>8.46</td></tr><tr><th>FD, setup and output</th><td>2.29</td><td>2.31</td><td>2.15</td><td>2.25</td></tr><tr><th>FD, total</th><td>35.77</td><td>44.65</td><td>71.73</td><td>51.23</td></tr></table></div><p><a href="Design_cost_by_case.csv">Per-case timings</a> · <a href="FD_stage_timers.csv">Stage breakdown</a> · <a href="README.txt">Timing assumptions</a></p></details>
+<details><summary>Fixed support · 9, 12 and 18 m/s thrust spectra and 11-speed error map</summary>
+<p>Both models use Øye dynamic inflow and HGM dynamic stall. At 9 m/s, the low-frequency RMS error changed from −18.8% to −5.7% when blade–controller wind cross-terms were included. <a href="supplement/thrust_9ms_cross_terms.csv">Download comparison</a></p>
+<img src="plots/thrust-comparison.png" alt="Thrust spectra" style="width:100%"><img src="plots/thrust-errors.png" alt="Thrust errors" style="width:100%"></details>
+<script src="viewer/times.js"></script><script src="viewer/cases.js"></script><script>
 const el=id=>document.getElementById(id),sel=id=>el(id).value,plot=el('plot'),ctx=plot.getContext('2d');
 let meta,A,names,units,choices,ranges;
 function options(id,values,def){let o=el(id),v=o.value;o.replaceChildren(...values.map(x=>new Option(x,x)));o.value=values.includes(v)?v:def||values[0]}
@@ -38,6 +43,8 @@ function show([id,c,u],a){
  options('channel',c);options('band',Object.keys(ranges));
  let st=el('status');st.className=meta.instability?'bad':'';
  st.textContent=(fixed?'Fixed support':'Floating support · Aligned wind and waves ·   Hs '+meta.Hs_m+' m   ·   Tp '+meta.Tp_s+' s')+'   ·   TI '+meta.TI_pct+'%   ·   '+meta.FD_rpm.toFixed(3)+' rpm'+(meta.instability?'   ·   Excluded from statistics. Diagnostic only. '+meta.status+' — frequency (damping ratio) '+meta.instability:'');
+ const times=jobTimes[id];
+ el('timing').textContent=fixed?'Øye dynamic inflow · HGM dynamic stall · 6 × 1,200 s retained':('FD '+times[0].toFixed(2)+' s  ·  TD per seed '+times[1].toFixed(2)+' s  ·  Six-seed TD / FD '+times[2].toFixed(1)+'×');
  el('png').href='plots/'+id+'.png';el('csv').href='data/'+id+'.csv';el('rms').href=fixed?'thrust_rms.csv':'floating_rms.csv';draw()
 }
 function draw(){

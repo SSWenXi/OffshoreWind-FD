@@ -1,0 +1,10 @@
+Calculation,5 MW (9),15 MW (10),22 MW (10),All (29)
+"TD, one seed",1595.56,1593.68,2198.69,1802.89
+"TD, six seeds",9573.39,9562.07,13192.14,10817.33
+"FD, static equilibrium",1.18,1.05,1.35,1.19
+"FD, linearization",2.08,2.18,4.70,3.02
+"FD, condensation",14.86,20.72,31.71,22.69
+"FD, coupled solution",9.92,12.46,18.12,13.62
+"FD, stability and damping",5.44,5.93,13.70,8.46
+"FD, setup and output",2.29,2.31,2.15,2.25
+"FD, total",35.77,44.65,71.73,51.23
